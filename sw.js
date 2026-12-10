@@ -1,5 +1,6 @@
 // Offline support: app shell is cached on install; mushaf images and verse data are cached as you use them.
-const VERSION = 'khatm60-v1';
+const VERSION = 'khatm60-v2';
+const PAGES = 'khatm60-pages-v2'; // bump when the mushaf images change
 const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
@@ -8,7 +9,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== 'khatm60-pages' && k !== 'khatm60-api').map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== PAGES && k !== 'khatm60-api').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
@@ -21,7 +22,7 @@ self.addEventListener('fetch', e => {
 
   // Mushaf page images: cache-first (they never change).
   if (url.origin === location.origin && url.pathname.includes('/s/')) {
-    e.respondWith(caches.open('khatm60-pages').then(async c => {
+    e.respondWith(caches.open(PAGES).then(async c => {
       const hit = await c.match(req);
       if (hit) return hit;
       const res = await fetch(req);

@@ -79,18 +79,17 @@
   /* Reader */
   #reader{position:fixed;inset:0;background:#fbfaf6;z-index:50;display:none;flex-direction:column}
   #reader.open{display:flex}
-  .rhead{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 12px 10px;color:#fff;flex:none}
+  .rhead{display:flex;align-items:center;gap:8px;padding:calc(6px + var(--safe-t)) 10px 6px;color:#fff;flex:none}
   .rhead .rt{flex:1;min-width:0}
-  .rhead .rt b{display:block;font-size:15px}
+  .rhead .rt b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rhead .rt span{font-size:12px;opacity:.9}
   .rhead button{background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:10px;padding:9px 12px;font:600 14px Inter,sans-serif;cursor:pointer}
-  .rbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 8px 20px}
-  .pg{max-width:620px;margin:0 auto 14px;border-radius:8px;transition:box-shadow .2s}
-  .pg.playing{box-shadow:0 0 0 3px var(--pc,#1f6f54)}
-  .pg .lbl{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin:4px 2px}
-  .pg .lbl button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 10px;font:600 12px Inter,sans-serif;color:var(--ink);cursor:pointer}
-  .pg .img{display:block;width:100%;aspect-ratio:750/1073;background-color:#fff;background-repeat:no-repeat;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-  .rfoot{max-width:620px;margin:6px auto 20px;text-align:center}
+  .rbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0;scroll-snap-type:y mandatory;overscroll-behavior:contain}
+  /* One mushaf page per screen: each page is sized to the space between the header and the player, and scrolling snaps page by page. */
+  .pg{height:var(--rh,100%);display:flex;align-items:center;justify-content:center;scroll-snap-align:start;scroll-snap-stop:always}
+  .pg .img{display:block;flex:none;width:min(100%, calc(var(--rh,100vh) * 595 / 938));aspect-ratio:595/938;background-color:#fff;background-repeat:no-repeat;transition:box-shadow .2s}
+  .pg.playing .img{box-shadow:inset 0 0 0 3px var(--pc,#1f6f54)}
+  .rfoot{max-width:620px;margin:0 auto;padding:22px 12px 26px;text-align:center;scroll-snap-align:end}
   .rfoot p{font-size:12px;color:var(--muted)}
 
   /* Player */
@@ -143,6 +142,13 @@
     <div class="field"><span>Play Bismillah before each surah</span><label class="switch"><input type="checkbox" id="setBasmala"><span></span></label></div>
   </div>
 
+  <div class="card">
+    <h2>✅ Already started?</h2>
+    <p class="sub" style="text-align:left">Mark every day up to the one you've finished as done.</p>
+    <div class="field"><span>I've finished up to</span><select id="setUpTo" aria-label="Finished up to day"></select></div>
+    <div class="btnrow"><button class="btn" id="applyUpTo">Mark as done</button></div>
+  </div>
+
   <div class="filters" id="filters">
     <button data-f="all" class="on">All days</button>
     <button data-f="todo">Not finished</button>
@@ -153,7 +159,7 @@
   <div class="card">
     <ul class="how">
       <li>Day 1 to Day 60, half a juz a day. Sitting 1 (1:00 PM) covers the first half of the day's pages, and sitting 2 (6:30 PM) covers the rest.</li>
-      <li>Tap <b>Read &amp; listen</b> or any page number to open the mushaf. Press ▶ to hear the recitation; the pages follow along.</li>
+      <li>Tap <b>Read &amp; listen</b> or any page number to open the mushaf. Each page fills the screen; swipe up for the next page. Press ▶ to hear the recitation; the pages turn with it.</li>
       <li>When you finish a sitting, tap <b>Mark sitting done</b>, or tick it in the list.</li>
       <li>Your progress is saved on this device.</li>
     </ul>
@@ -173,6 +179,7 @@
       <select id="pReciter" aria-label="Reciter"></select>
       <button class="pbtn small" id="pSpeed" aria-label="Playback speed">1×</button>
       <button class="pbtn small" id="pRepeat" aria-label="Repeat verse" title="Repeat the current verse">🔁 1</button>
+      <button class="pbtn small" id="pHere" aria-label="Play from this page" title="Play from the page on screen">▶ This page</button>
     </div>
     <div class="prow">
       <button class="pbtn" id="pPrev" aria-label="Previous verse">⏮</button>

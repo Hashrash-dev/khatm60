@@ -146,6 +146,12 @@
   $('setSpeed').onchange = e => { state.speed = +e.target.value; save(); applySpeed(); };
   $('setFollow').onchange = e => { state.follow = e.target.checked; save(); };
   $('setBasmala').onchange = e => { state.basmala = e.target.checked; save(); };
+  $('setUpTo').innerHTML = '<option value="0">Choose a day…</option>' + days.map(d => `<option value="${d.day}">Day ${d.day} (Juz ${d.juz}, ${pr([d.from, d.to])})</option>`).join('');
+  $('applyUpTo').onclick = () => {
+    const n = +$('setUpTo').value; if (!n) { toast('Choose a day first.'); return; }
+    for (let i = 1; i <= n; i++) { state.done[i + '-1'] = true; state.done[i + '-2'] = true; }
+    save(); render(); toast(`Days 1–${n} marked as done. Next up: Day ${Math.min(n + 1, 60)}.`);
+  };
   $('resetBtn').onclick = () => { if (askReset()) { render(); toast('Progress cleared.'); } };
 
   // ---------- Reader ----------
@@ -160,12 +166,13 @@
     document.documentElement.style.setProperty('--pc', d.color);
     $('pPlay').style.background = d.color;
     $('rTitle').textContent = `Day ${d.day} · Sitting ${s} (${SIT_TIME[s]})`;
-    $('rSub').textContent = `Juz ${d.juz} · ${pr(r)}`;
+    cur.sub = `Juz ${d.juz} · ${pr(r)}`;
+    $('rSub').textContent = `Page ${page || r[0]} · ${cur.sub}`;
     const src = `s/${String(d.day).padStart(2, '0')}-${s}.webp`, n = r[1] - r[0] + 1;
     let h = '';
     for (let p = r[0]; p <= r[1]; p++) {
       const i = p - r[0], pos = n > 1 ? (i / (n - 1) * 100) : 0;
-      h += `<div class="pg" id="pg-${p}"><div class="lbl"><span>Page ${p}</span><button data-playfrom="${p}">▶ Listen from here</button></div>` +
+      h += `<div class="pg" id="pg-${p}">` +
         `<div class="img" role="img" aria-label="Quran page ${p}" style="background-image:url(${src});background-size:100% ${n * 100}%;background-position:0 ${pos}%"></div></div>`;
     }
     const done = !!state.done[key(d, s)];
@@ -173,6 +180,7 @@
     h += `<div class="rfoot"><button class="btn" id="rDone" style="background:${d.color}">${done ? '✓ Already done · close' : '✓ Mark sitting ' + s + ' done'}</button><p>${nextTxt}</p></div>`;
     rbody.innerHTML = h;
     reader.classList.add('open'); document.body.classList.add('reading');
+    sizeReader();
     rbody.scrollTop = 0;
     if (page && page !== r[0]) setTimeout(() => scrollToPage(page, false), 30);
     $('pReciter').value = state.reciter;
@@ -186,8 +194,21 @@
   }
   function scrollToPage(p, smooth) {
     const el = $('pg-' + p); if (!el) return;
-    rbody.scrollTo({ top: el.offsetTop - rbody.offsetTop - 6, behavior: smooth ? 'smooth' : 'auto' });
+    rbody.scrollTo({ top: el.offsetTop - rbody.offsetTop, behavior: smooth ? 'smooth' : 'auto' });
   }
+  // Each page is as tall as the space between the header and the player.
+  function sizeReader() { if (reader.classList.contains('open')) { lastRH = rbody.clientHeight; rbody.style.setProperty('--rh', lastRH + 'px'); } }
+  let lastRH = 0;
+  function refit() { if (!cur) return; const h = rbody.clientHeight; if (!h || h === lastRH) return; lastRH = h; const p = firstVisiblePage(); sizeReader(); if (p) scrollToPage(p, false); }
+  window.addEventListener('resize', refit);
+  if ('ResizeObserver' in window) new ResizeObserver(refit).observe(rbody);
+  let subTimer = null;
+  rbody.addEventListener('scroll', () => {
+    clearTimeout(subTimer);
+    subTimer = setTimeout(showPageNo, 120);
+  });
+  rbody.addEventListener('scrollend', showPageNo);
+  function showPageNo() { if (cur) $('rSub').textContent = `Page ${firstVisiblePage()} · ${cur.sub}`; }
   $('rClose').onclick = closeReader;
   document.addEventListener('keydown', e => {
     if (!cur) return;
@@ -294,7 +315,7 @@
     const pgEl = $('pg-' + item.page);
     if (pgEl) pgEl.classList.add('playing');
     const prev = queue[i - 1];
-    if (state.follow && (!prev || prev.page !== item.page)) scrollToPage(item.page, true);
+    if (state.follow && (!prev || prev.page !== item.page)) { scrollToPage(item.page, true); if (cur) $('rSub').textContent = `Page ${item.page} · ${cur.sub}`; }
     // preload next verse
     const nx = queue[i + 1];
     if (nx) { pre.src = nx.urls[0]; try { pre.load(); } catch (e) {} }
@@ -340,9 +361,9 @@
   }
   function firstVisiblePage() {
     if (!cur) return null;
-    const top = rbody.scrollTop + 10;
+    const mid = rbody.scrollTop + rbody.clientHeight / 2;
     let best = cur.r[0];
-    for (let p = cur.r[0]; p <= cur.r[1]; p++) { const el = $('pg-' + p); if (el && el.offsetTop - rbody.offsetTop <= top + 200) best = p; }
+    for (let p = cur.r[0]; p <= cur.r[1]; p++) { const el = $('pg-' + p); if (el && el.offsetTop - rbody.offsetTop <= mid) best = p; }
     return best;
   }
   function applySpeed() { audio.playbackRate = state.speed; $('pSpeed').textContent = state.speed + '×'; $('setSpeed').value = String(state.speed); }
@@ -371,6 +392,7 @@
   }
 
   $('pPlay').onclick = togglePlay;
+  $('pHere').onclick = () => { if (cur) { audio.pause(); startPlayback(firstVisiblePage()); } };
   $('pNext').onclick = () => { if (qi >= 0) playIndex(Math.min(qi + 1, queue.length)); };
   $('pPrev').onclick = () => {
     if (qi < 0) return;
