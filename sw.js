@@ -1,6 +1,6 @@
 // Offline support: app shell is cached on install; mushaf images and verse data are cached as you use them.
-const VERSION = 'khatm60-v2';
-const PAGES = 'khatm60-pages-v2'; // bump when the mushaf images change
+const VERSION = 'khatm60-v3';
+const PAGES = 'khatm60-pages-v3'; // bump when the mushaf images change
 const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
