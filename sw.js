@@ -1,5 +1,5 @@
 // Offline support: app shell is cached on install; mushaf images and verse data are cached as you use them.
-const VERSION = 'khatm60-v3';
+const VERSION = 'khatm60-v4';
 const PAGES = 'khatm60-pages-v3'; // bump when the mushaf images change
 const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
@@ -33,7 +33,7 @@ self.addEventListener('fetch', e => {
   }
 
   // Verse/audio-link data from the Quran API: network first, cached copy when offline.
-  if (url.hostname === 'api.alquran.cloud') {
+  if (url.hostname === 'api.alquran.cloud' || (url.hostname.endsWith('mp3quran.net') && url.pathname.includes('/api/'))) {
     e.respondWith(caches.open('khatm60-api').then(async c => {
       try {
         const res = await fetch(req);

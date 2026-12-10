@@ -28,6 +28,7 @@
   // ---------- Reciters (Al Quran Cloud verse-by-verse audio editions) ----------
   const RECITERS = [
     ['ar.alafasy', 'Mishary Rashid Alafasy'],
+    ['mp3q:12', 'Idrees Abkar'],
     ['ar.abdulbasitmurattal', 'Abdul Basit Abdus-Samad (Murattal)'],
     ['ar.abdurrahmaansudais', 'Abdur-Rahman As-Sudais'],
     ['ar.saoodshuraym', "Sa'ud Ash-Shuraym"],
@@ -47,6 +48,11 @@
     ['ar.aymanswoaid', 'Ayman Sowaid']
   ];
   const API = 'https://api.alquran.cloud/v1';
+  // Reciters with whole-surah recordings on mp3quran.net. Each verse is played from its
+  // start time in the surah file, using mp3quran's verse timings ("read" id).
+  const MP3Q = 'https://mp3quran.net/api/v3';
+  const MP3Q_READS = { 12: 'https://cdn.mp3quran.net/audio/idrees-abkar/r1/' };
+  const isMp3q = ed => ed.startsWith('mp3q:');
 
   // ---------- State ----------
   const LS = 'khatm60-state-v1';
@@ -250,6 +256,34 @@
     pageCache.set(k, ayahs);
     return ayahs;
   }
+  const timingCache = new Map(); // `${read}:${surah}` -> {ayah: [startMs, endMs]}
+  async function getTiming(read, surah) {
+    const k = read + ':' + surah;
+    if (timingCache.has(k)) return timingCache.get(k);
+    const res = await fetch(`${MP3Q}/ayat_timing?surah=${surah}&read=${read}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const list = await res.json();
+    const map = {};
+    (Array.isArray(list) ? list : []).forEach(x => { if (x.ayah > 0) map[x.ayah] = [+x.start_time, +x.end_time]; });
+    timingCache.set(k, map);
+    return map;
+  }
+  async function buildMp3qQueue(read, pages) {
+    const lists = await Promise.all(pages.map(p => getPage('quran-simple', p)));
+    const all = [].concat(...lists);
+    const surahs = [...new Set(all.map(a => a.surah))];
+    const timings = {};
+    await Promise.all(surahs.map(async su => { timings[su] = await getTiming(read, su); }));
+    const server = MP3Q_READS[read];
+    return all.map(a => {
+      const t = timings[a.surah][a.n];
+      if (!t) throw new Error('No timing for ' + a.surah + ':' + a.n);
+      // Verse 1 starts from 0 so the Bismillah at the top of the surah recording is included.
+      const start = (a.n === 1 && state.basmala && a.surah !== 9) ? 0 : t[0];
+      const file = server + String(a.surah).padStart(3, '0') + '.mp3';
+      return Object.assign({}, a, { file, start, end: t[1], urls: [file] });
+    });
+  }
   async function getBasmala(edition) {
     if (basmalaUrl[edition]) return basmalaUrl[edition];
     const a = await fetchJSON(`${API}/ayah/1/${edition}`);
@@ -259,6 +293,7 @@
   async function buildQueue(edition, r) {
     const pages = [];
     for (let p = r[0]; p <= r[1]; p++) pages.push(p);
+    if (isMp3q(edition)) return buildMp3qQueue(+edition.slice(5), pages);
     const lists = await Promise.all(pages.map(p => getPage(edition, p)));
     const q = [];
     let bas = null;
@@ -304,7 +339,21 @@
     qi = i; urlTry = urlTry || 0;
     const item = queue[i];
     if (urlTry === 0) repeatLeft = item.basmala ? 0 : repeatN - 1;
-    audio.src = item.urls[urlTry];
+    if (item.file) {
+      // Whole-surah file: switch files only when the surah changes; otherwise seek
+      // (or just keep playing when this verse follows straight on from the last).
+      const t = audio.currentTime * 1000;
+      const sameFile = audio.getAttribute('src') === item.file;
+      if (!sameFile) {
+        audio.src = item.file;
+        const seek = () => { audio.currentTime = item.start / 1000; };
+        if (audio.readyState >= 1) seek(); else audio.addEventListener('loadedmetadata', seek, { once: true });
+      } else if (!(t >= item.start - 400 && t <= item.end)) {
+        audio.currentTime = item.start / 1000;
+      }
+    } else {
+      audio.src = item.urls[urlTry];
+    }
     audio.playbackRate = state.speed;
     audio.play().then(() => { playing = true; updatePlayerUI(); }).catch(err => {
       if (err && err.name === 'NotAllowedError') { playing = false; updatePlayerUI(); setStatus('Tap ▶ to start', describe(item)); }
@@ -318,19 +367,32 @@
     if (state.follow && (!prev || prev.page !== item.page)) { scrollToPage(item.page, true); if (cur) $('rSub').textContent = `Page ${item.page} · ${cur.sub}`; }
     // preload next verse
     const nx = queue[i + 1];
-    if (nx) { pre.src = nx.urls[0]; try { pre.load(); } catch (e) {} }
+    if (nx && !(nx.file && nx.file === item.file)) { pre.src = nx.urls[0]; try { pre.load(); } catch (e) {} }
     updatePlayerUI();
     updateMediaSession(item);
   }
 
   audio.addEventListener('ended', () => {
-    if (repeatLeft > 0) { repeatLeft--; audio.currentTime = 0; audio.play(); return; }
+    const it = queue[qi];
+    if (repeatLeft > 0) { repeatLeft--; audio.currentTime = it && it.file ? it.start / 1000 : 0; audio.play(); return; }
     playIndex(qi + 1);
   });
+  // Whole-surah files: watch the clock and move to the next verse at each verse's end time.
+  setInterval(() => {
+    if (audio.paused || qi < 0) return;
+    const it = queue[qi];
+    if (!it || !it.file || audio.getAttribute('src') !== it.file) return;
+    if (audio.currentTime * 1000 < it.end - 30) return;
+    if (repeatLeft > 0) { repeatLeft--; audio.currentTime = it.start / 1000; return; }
+    const nx = queue[qi + 1];
+    if (!nx) { audio.pause(); finishSitting(); return; }
+    playIndex(qi + 1);
+  }, 80);
   audio.addEventListener('error', () => {
     if (qi < 0 || !queue[qi] || !audio.getAttribute('src')) return;
     const t = (+audio.dataset.try || 0) + 1;
     if (t < queue[qi].urls.length) { playIndex(qi, t); return; }
+    if (queue[qi].file) { stopAudio(false); setStatus("Couldn't load this recitation", 'Check your connection, or choose another reciter.'); toast("Couldn't load Idrees Abkar's recording. Try again or pick another reciter."); return; }
     toast('This verse could not be played. Skipping…');
     setTimeout(() => playIndex(qi + 1), 600);
   });
@@ -396,7 +458,9 @@
   $('pNext').onclick = () => { if (qi >= 0) playIndex(Math.min(qi + 1, queue.length)); };
   $('pPrev').onclick = () => {
     if (qi < 0) return;
-    if (audio.currentTime > 2) { audio.currentTime = 0; return; }
+    const it = queue[qi];
+    const st = it && it.file ? it.start / 1000 : 0;
+    if (audio.currentTime > st + 2) { audio.currentTime = st; return; }
     playIndex(Math.max(0, qi - 1));
   };
   $('pSpeed').onclick = () => {
