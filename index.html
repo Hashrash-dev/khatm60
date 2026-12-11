@@ -54,7 +54,11 @@
   .filters button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font:500 13px Inter,sans-serif;color:var(--ink);cursor:pointer}
   .filters button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
   .day{display:grid;grid-template-columns:54px 1fr;border-radius:12px;margin:8px 0;overflow:hidden;border:1px solid rgba(0,0,0,.06);background:#fff}
-  .day .num{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;padding:8px 0}
+  .day .num{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:700 18px Inter,sans-serif;padding:8px 0;border:0;cursor:pointer;gap:2px}
+  .day .num .go{font-size:10px;font-weight:600;opacity:.9;margin-top:4px;background:rgba(255,255,255,.2);border-radius:99px;padding:2px 6px}
+  .day .num:active,.dhead:active,.vs:active{filter:brightness(.93)}
+  .dhead,.vs{cursor:pointer}
+  .dhead{border-radius:8px;margin:-2px -4px 0;padding:2px 4px}
   .day .num small{font-size:10px;font-weight:500;opacity:.9;letter-spacing:.04em}
   .day .body{padding:10px 12px}
   .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -171,7 +175,7 @@
   <div class="card">
     <ul class="how">
       <li>Day 1 to Day 60, half a juz a day. Sitting 1 (1:00 PM) covers the first half of the day's pages, and sitting 2 (6:30 PM) covers the rest.</li>
-      <li>Tap <b>Read &amp; listen</b> or any page number to open the mushaf. Each page fills the screen; swipe up for the next page. Press ▶ to hear the recitation; the pages turn with it.</li>
+      <li>Tap any day (its coloured <b>Day</b> panel or its title) to open the mushaf where that day's reading starts. You can also tap a sitting's starting verse, <b>Read &amp; listen</b>, or any page number. Each page fills the screen; swipe up for the next page. Press ▶ to hear the recitation; the pages turn with it.</li>
       <li>When you finish a sitting, tap <b>Mark sitting done</b>, or tick it in the list.</li>
       <li>Your progress is saved on this device.</li>
     </ul>

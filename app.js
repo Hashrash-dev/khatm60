@@ -29,7 +29,7 @@
   function startInfo(d, s) {
     const x = (START[d.day - 1] || [])[s - 1]; if (!x) return '';
     const to = x.es === x.s ? `${x.es}:${x.ea}` : `${esc(nameOf(x.es))} ${x.es}:${x.ea}`;
-    return `<div class="vs"><div class="ref"><b>${esc(x.n)} ${x.s}:${x.a}</b> → ${to}</div><div class="arab" dir="rtl" lang="ar">${esc(x.t)}</div></div>`;
+    return `<div class="vs" role="button" tabindex="0" data-open="${d.day}" data-s="${s}" aria-label="Open sitting ${s} of Day ${d.day}"><div class="ref"><b>${esc(x.n)} ${x.s}:${x.a}</b> → ${to}</div><div class="arab" dir="rtl" lang="ar">${esc(x.t)}</div></div>`;
   }
   function nameOf(su) { for (const day of START) for (const x of day) { if (x.s === su) return x.n; for (const n of x.new) if (n[0] === su) return n[1]; } return 'Surah ' + su; }
   function newSurahs(d) {
@@ -107,11 +107,13 @@
       const el = document.createElement('div');
       el.className = 'day' + (a && b ? ' complete' : '') + (nx && nx.d === d ? ' is-next' : '');
       el.id = 'day-' + d.day;
+      const startS = a && !b ? 2 : 1; // open at the first unfinished sitting of the day
       el.innerHTML =
-        `<div class="num" style="background:${d.color}"><small>DAY</small>${d.day}</div>` +
+        `<button class="num" style="background:${d.color}" data-open="${d.day}" data-s="${startS}" aria-label="Open Day ${d.day}"><small>DAY</small>${d.day}<span class="go">Open ›</span></button>` +
         `<div class="body" style="background:${d.tint}">` +
+          `<div class="dhead" role="button" tabindex="0" data-open="${d.day}" data-s="${startS}" aria-label="Open Day ${d.day}">` +
           `<div class="top"><span class="dname">Day ${d.day}</span><span class="meta">Juz ${d.juz} · ${d.half === 1 ? '1st' : '2nd'} half · Hizb ${d.day}</span></div>` +
-          `<div class="pages"><b>${pr([d.from, d.to])}</b> · ${d.n} pages</div>` +
+          `<div class="pages"><b>${pr([d.from, d.to])}</b> · ${d.n} pages</div></div>` +
           '<div class="sess">' + [1, 2].map(s => {
             const done = s === 1 ? a : b;
             return `<div class="col"><label class="${done ? 'done' : ''}"><input type="checkbox" data-k="${key(d, s)}" ${done ? 'checked' : ''}><span class="t">Sitting ${s} · ${pr(rangeOf(d, s))}<small>${SIT_TIME[s]}</small></span></label>${startInfo(d, s)}${chips(d, s)}</div>`;
@@ -510,6 +512,9 @@
   }
 
   // ---------- Global clicks / list ----------
+  document.addEventListener('keydown', ev => {
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('[role="button"][data-open]')) { ev.preventDefault(); ev.target.click(); }
+  });
   document.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('[data-open]'); if (!b) return;
     openReader(+b.dataset.open, +b.dataset.s, b.dataset.p ? +b.dataset.p : null, !!b.dataset.autoplay);
