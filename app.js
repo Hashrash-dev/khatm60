@@ -23,6 +23,20 @@
   const rangeOf = (d, s) => (s === 1 ? d.s1 : d.s2);
   const pr = r => (r[0] === r[1] ? 'p. ' + r[0] : 'pp. ' + r[0] + '–' + r[1]);
   const key = (d, s) => d.day + '-' + s;
+  // Where each sitting starts: surah, verse and opening words (from starts.js).
+  const START = window.KHATM_STARTS || [];
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function startInfo(d, s) {
+    const x = (START[d.day - 1] || [])[s - 1]; if (!x) return '';
+    const to = x.es === x.s ? `${x.es}:${x.ea}` : `${esc(nameOf(x.es))} ${x.es}:${x.ea}`;
+    return `<div class="vs"><div class="ref"><b>${esc(x.n)} ${x.s}:${x.a}</b> → ${to}</div><div class="arab" dir="rtl" lang="ar">${esc(x.t)}</div></div>`;
+  }
+  function nameOf(su) { for (const day of START) for (const x of day) { if (x.s === su) return x.n; for (const n of x.new) if (n[0] === su) return n[1]; } return 'Surah ' + su; }
+  function newSurahs(d) {
+    const list = [].concat(...(START[d.day - 1] || []).map(x => x.new));
+    if (!list.length) return '';
+    return `<div class="newsurah"><span>Surahs starting today:</span> ${list.map(n => `<span class="it"><b>${esc(n[1])}</b> <span class="sar" dir="rtl" lang="ar">${esc(n[2])}</span> <i>p. ${n[3]}</i></span>`).join(' · ')}</div>`;
+  }
   const $ = id => document.getElementById(id);
 
   // ---------- Reciters (Al Quran Cloud verse-by-verse audio editions) ----------
@@ -100,8 +114,8 @@
           `<div class="pages"><b>${pr([d.from, d.to])}</b> · ${d.n} pages</div>` +
           '<div class="sess">' + [1, 2].map(s => {
             const done = s === 1 ? a : b;
-            return `<div class="col"><label class="${done ? 'done' : ''}"><input type="checkbox" data-k="${key(d, s)}" ${done ? 'checked' : ''}><span class="t">Sitting ${s} · ${pr(rangeOf(d, s))}<small>${SIT_TIME[s]}</small></span></label>${chips(d, s)}</div>`;
-          }).join('') + '</div>' +
+            return `<div class="col"><label class="${done ? 'done' : ''}"><input type="checkbox" data-k="${key(d, s)}" ${done ? 'checked' : ''}><span class="t">Sitting ${s} · ${pr(rangeOf(d, s))}<small>${SIT_TIME[s]}</small></span></label>${startInfo(d, s)}${chips(d, s)}</div>`;
+          }).join('') + '</div>' + newSurahs(d) +
         '</div>';
       list.appendChild(el);
     });
@@ -116,7 +130,7 @@
       $('again').onclick = () => { if (askReset()) render(); };
     } else {
       const r = rangeOf(nx.d, nx.s);
-      box.innerHTML = `<span class="meta">Next up</span><div class="big">Day ${nx.d.day} · Sitting ${nx.s}</div>Juz ${nx.d.juz} · ${pr(r)} · ${SIT_TIME[nx.s]}` +
+      box.innerHTML = `<span class="meta">Next up</span><div class="big">Day ${nx.d.day} · Sitting ${nx.s}</div>Juz ${nx.d.juz} · ${pr(r)} · ${SIT_TIME[nx.s]}${startInfo(nx.d, nx.s)}` +
         `<div class="btnrow"><button class="btn" style="background:${nx.d.color}" data-open="${nx.d.day}" data-s="${nx.s}">📖 Read</button>` +
         `<button class="btn" style="background:${nx.d.color}" data-open="${nx.d.day}" data-s="${nx.s}" data-autoplay="1">🎧 Read &amp; listen</button></div>`;
     }

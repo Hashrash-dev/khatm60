@@ -105,7 +105,19 @@
   .pstat b{display:block;color:var(--ink);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .toast{position:fixed;left:50%;bottom:calc(150px + var(--safe-b));transform:translateX(-50%);background:#1d2a24;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;z-index:80;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;text-align:center}
   .toast.show{opacity:.95}
+  @font-face{font-family:'Amiri Quran';src:url(fonts/AmiriQuran-Regular.ttf) format('truetype');font-display:swap}
   #installCard{display:none}
+  .vs{background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:12px;line-height:1.35}
+  .vs .ref{color:var(--muted)}
+  .vs .ref b{color:var(--ink)}
+  .arab,.sar{font-family:'Amiri Quran','Amiri',serif}
+  .vs .arab{font-size:18px;line-height:1.9;color:var(--ink);text-align:right;margin-top:1px}
+  .next .vs{margin-top:8px}
+  .newsurah{margin-top:8px;font-size:12px;line-height:1.7;color:var(--ink)}
+  .newsurah>span:first-child{color:var(--muted)}
+  .newsurah .sar{font-size:15px;color:var(--accent)}
+  .newsurah i{color:var(--muted);font-style:normal}
+  .newsurah .it{white-space:nowrap}
   @media (max-width:420px){.sess{grid-template-columns:1fr}.stats b{font-size:19px}}
 </style>
 </head>
@@ -194,6 +206,7 @@
 <audio id="audio" preload="auto"></audio>
 <audio id="preload" preload="auto" muted></audio>
 
+<script src="starts.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
